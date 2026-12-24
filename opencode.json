@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "bash": {
+      "terraform apply*": "deny",
+      "terraform -chdir=* apply*": "deny",
+      "terraform destroy*": "deny",
+      "terraform -chdir=* destroy*": "deny",
+      "terraform import*": "deny",
+      "terraform -chdir=* import*": "deny",
+      "terraform state rm*": "deny",
+      "terraform -chdir=* state rm*": "deny",
+      "terraform state mv*": "deny",
+      "terraform -chdir=* state mv*": "deny",
+      "terraform state push*": "deny",
+      "terraform -chdir=* state push*": "deny",
+      "terraform force-unlock*": "deny",
+      "terraform -chdir=* force-unlock*": "deny"
+    }
+  }
+}
