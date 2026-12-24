@@ -33,7 +33,7 @@ jobs:
       - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.14.x"
-      - run: terraform -chdir=${{ matrix.root }} init -backend=false -input=false
+      - run: terraform -chdir=${{ matrix.root }} init -backend=false -input=false -lockfile=readonly
       - run: terraform -chdir=${{ matrix.root }} validate
 
   tflint:
@@ -43,8 +43,8 @@ jobs:
       - uses: terraform-linters/setup-tflint@v6
         with:
           tflint_version: v0.66.0
-      - run: tflint --init
-      - run: tflint --recursive
+      - run: tflint --init --config "$(pwd)/.tflint.hcl"
+      - run: tflint --recursive --config "$(pwd)/.tflint.hcl"
 
   checkov:
     runs-on: ubuntu-latest

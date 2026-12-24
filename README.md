@@ -51,7 +51,7 @@ docs/diagrams/      # 아키텍처 다이어그램
 )
 ```
 
-전체 검증은 `terraform fmt -check -recursive`, `tflint --recursive`, `checkov -d .`까지 포함합니다.
+전체 검증은 `terraform fmt -check -recursive`, `checkov -d .`, 그리고 루트 `.tflint.hcl`을 지정한 `tflint --recursive --config "$(pwd)/.tflint.hcl"`까지 포함합니다. TFLint는 먼저 한 번 `tflint --init --config "$(pwd)/.tflint.hcl"`로 플러그인을 설치한 뒤 실행합니다.
 
 `terraform plan`은 자격 증명이 있을 때만 선택적으로 실행하며, `apply`·`destroy` 및 상태 변경 명령은 실행하지 않습니다.
 
