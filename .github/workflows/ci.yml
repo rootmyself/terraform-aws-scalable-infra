@@ -44,6 +44,9 @@ jobs:
         with:
           tflint_version: v0.66.0
       - run: tflint --init --config "$(pwd)/.tflint.hcl"
+        # 공유 러너 IP의 비인증 GitHub API 한도(403)를 피하려고 토큰으로 플러그인을 받는다.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: tflint --recursive --config "$(pwd)/.tflint.hcl"
 
   checkov:
