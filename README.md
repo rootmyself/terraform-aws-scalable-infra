@@ -40,15 +40,16 @@ docs/diagrams/      # 아키텍처 다이어그램
 
 ## 로컬 검증
 
-검증 기준은 `.github/workflows/ci.yml`이며(뒤 슬라이스에서 추가), 로컬에서는 다음을 실행합니다.
+검증 기준은 `.github/workflows/ci.yml`이며(뒤 슬라이스에서 추가), 로컬에서는 루트별로 다음을 실행합니다.
 
 ```bash
-terraform fmt -check -recursive
-terraform init -backend=false
-terraform validate
-tflint --recursive
-checkov -d .
+for root in bootstrap envs/global envs/us-east-1 envs/eu-west-1 envs/ap-northeast-2; do
+  terraform -chdir="$root" init -backend=false
+  terraform -chdir="$root" validate
+done
 ```
+
+전체 검증은 `terraform fmt -check -recursive`, `tflint --recursive`, `checkov -d .`까지 포함합니다.
 
 `terraform plan`은 자격 증명이 있을 때만 선택적으로 실행하며, `apply`·`destroy` 및 상태 변경 명령은 실행하지 않습니다.
 

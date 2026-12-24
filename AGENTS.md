@@ -17,6 +17,7 @@
 
 ## 구조와 산출물
 - `bootstrap/`은 상태 버킷용이고 local state를 쓴다. `envs/global`은 전역, `envs/<region>`은 리전 환경이다.
+- `modules/`는 재사용 모듈이며 루트(`bootstrap/`, `envs/*`)에서만 조립한다. 전체 구조는 `README.md`를 따른다.
 - 리전 환경은 `envs/global` 출력을 `terraform_remote_state`로 참조한다.
 - backend는 `backend "s3" {}` 부분 설정과 `*.s3.tfbackend.example`를 사용한다.
 - 문서와 커밋 메시지는 한국어로 쓴다.

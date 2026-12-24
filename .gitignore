@@ -3,6 +3,8 @@
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+*.tfvars.json
+!*.tfvars.json.example
 *.tfbackend
 !*.tfbackend.example
 crash.log
