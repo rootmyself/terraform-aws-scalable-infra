@@ -1,0 +1,6 @@
+# envs/ap-northeast-2 백엔드 예시 값이다. 실제 값은 커밋되지 않는 ap-northeast-2.s3.tfbackend에 작성한다.
+bucket       = "example-terraform-state-bucket"
+key          = "envs/ap-northeast-2/terraform.tfstate"
+region       = "us-east-1"
+use_lockfile = true
+encrypt      = true
