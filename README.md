@@ -44,8 +44,8 @@ docs/diagrams/      # 아키텍처 다이어그램
 
 ```bash
 for root in bootstrap envs/global envs/us-east-1 envs/eu-west-1 envs/ap-northeast-2; do
-  terraform -chdir="$root" init -backend=false
-  terraform -chdir="$root" validate
+  terraform -chdir="$root" init -backend=false || exit 1
+  terraform -chdir="$root" validate || exit 1
 done
 ```
 
