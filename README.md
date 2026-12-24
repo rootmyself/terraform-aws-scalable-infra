@@ -36,11 +36,11 @@ docs/diagrams/      # 아키텍처 다이어그램
 
 ## 현재 상태
 
-초기화 단계입니다. Terraform 코드와 문서(ADR, 용량 산정, 다이어그램)는 아직 작성되지 않았습니다.
+골격·문서·CI가 준비된 초기화 단계입니다. 루트(`bootstrap/`, `envs/global`, 리전 루트 3개)와 문서(ADR, 용량 산정, 다이어그램)가 있으며, `modules/`는 각 모듈의 `README.md`만 있습니다. 리소스는 아직 구현되지 않았습니다(`bootstrap/` 상태 버킷 제외).
 
 ## 로컬 검증
 
-검증 기준은 `.github/workflows/ci.yml`이며(뒤 슬라이스에서 추가), 로컬에서는 루트별로 다음을 실행합니다.
+검증 기준은 `.github/workflows/ci.yml`이며, 로컬에서는 루트별로 다음을 실행합니다.
 
 ```bash
 (
