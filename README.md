@@ -42,6 +42,15 @@ docs/diagrams/      # 아키텍처 다이어그램
 
 검증 기준은 `.github/workflows/ci.yml`이며, 로컬에서는 루트별로 다음을 실행합니다.
 
+정적 검증은 Docker Compose로 CI와 같은 버전·명령을 그대로 실행할 수 있습니다.
+
+```bash
+docker compose run --rm tflint
+docker compose run --rm checkov
+```
+
+Compose 이미지 태그, README 예시, `.github/workflows/ci.yml`의 도구 버전은 반드시 함께 올립니다(현재 tflint `v0.66.0`, checkov `3.4.16`).
+
 ```bash
 (
   for root in bootstrap envs/global envs/us-east-1 envs/eu-west-1 envs/ap-northeast-2; do
