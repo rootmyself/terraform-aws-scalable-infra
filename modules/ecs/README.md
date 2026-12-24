@@ -7,7 +7,7 @@
 ## 책임
 
 - 만드는 것: 리전 ALB, ECS Fargate 서비스, Auto Scaling 정책.
-- 샘플 앱 컨테이너 이미지는 변수로 두며, 기본값은 공개 컨테이너 이미지를 사용할 예정입니다.
+- 샘플 앱 컨테이너 이미지는 변수(`container_image`)로 받으며, 이미지 값은 아직 정하지 않았고 변수 추가 시 정합니다.
 - 만들지 않는 것: VPC·서브넷·보안 그룹([`modules/network`](../network/README.md)), ElastiCache·Aurora·DynamoDB, CloudFront·WAF, Route53 레코드.
 
 ## 사용 루트

@@ -44,5 +44,6 @@
 - [용어집](../../GLOSSARY.md) — 쓰기 리전, 읽기 리전
 - [용량 산정](../../docs/capacity.md) — Aurora 절
 - [ADR 0001. 기준 시스템과 목표 아키텍처](../../docs/adr/0001-baseline-and-target-architecture.md)
+- [ADR 0002. Terraform 상태 백엔드와 루트 분할](../../docs/adr/0002-terraform-state-and-root-layout.md)
 - [ADR 0003. Aurora 쓰기 리전 선택](../../docs/adr/0003-aurora-write-region.md) — 제안됨(미결)
 - [ADR 0004. RDS Proxy 도입 여부](../../docs/adr/0004-rds-proxy.md) — 제안됨(미결)
