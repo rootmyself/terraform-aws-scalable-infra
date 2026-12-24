@@ -1,0 +1,57 @@
+# terraform-aws-scalable-infra
+
+단일 인스턴스로 운영하던 "기존 서비스"를 전 세계 100만 동시 활성 세션 규모로 확장하는 멀티리전 아키텍처를 Terraform으로 설계하는 학습 프로젝트입니다.
+설계 검토용 저장소이며 실제 환경에 `terraform apply`를 실행하지 않습니다.
+
+## 아키텍처 요약
+
+트래픽 흐름:
+
+```text
+사용자 → Route53(지연시간 기반) → CloudFront + WAF → 리전 ALB → ECS Fargate
+       → ElastiCache Redis → Aurora Global DB / DynamoDB Global Table
+```
+
+- 리전: `us-east-1`, `eu-west-1`, `ap-northeast-2` (각 리전 Multi-AZ)
+- 읽기: 전 리전 Active-Active
+- 쓰기: Aurora는 단일 쓰기 리전, DynamoDB Global Table은 전 리전 쓰기
+
+## 디렉터리 구조
+
+```text
+bootstrap/          # Terraform 상태 버킷 생성 (local state 사용)
+envs/global/        # 전역 리소스 (Route53, WAF 등)
+envs/<region>/      # 리전별 환경 (us-east-1, eu-west-1, ap-northeast-2)
+modules/
+  network/          # VPC, 서브넷, 보안 그룹
+  ecs/              # ALB, ECS Fargate 서비스
+  aurora/           # Aurora Global Database
+  dynamodb/         # DynamoDB Global Table
+  cache/            # ElastiCache Redis
+  edge/             # CloudFront, WAF
+docs/adr/           # 아키텍처 결정 기록 (ADR)
+docs/capacity.md    # 용량 산정 근거
+docs/diagrams/      # 아키텍처 다이어그램
+```
+
+## 현재 상태
+
+초기화 단계입니다. Terraform 코드와 문서(ADR, 용량 산정, 다이어그램)는 아직 작성되지 않았습니다.
+
+## 로컬 검증
+
+검증 기준은 `.github/workflows/ci.yml`이며(뒤 슬라이스에서 추가), 로컬에서는 다음을 실행합니다.
+
+```bash
+terraform fmt -check -recursive
+terraform init -backend=false
+terraform validate
+tflint --recursive
+checkov -d .
+```
+
+`terraform plan`은 자격 증명이 있을 때만 선택적으로 실행하며, `apply`·`destroy` 및 상태 변경 명령은 실행하지 않습니다.
+
+## 라이선스
+
+MIT — [`LICENSE`](LICENSE) 참조.
