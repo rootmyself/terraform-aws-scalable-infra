@@ -16,7 +16,7 @@
 - Terraform 코드에는 `backend "s3" {}` 부분 설정만 두고, 버킷·키·리전 등 실제 값은 `*.s3.tfbackend.example`에 예시로 둡니다. 실제 파일(`*.tfbackend`)은 `.gitignore` 대상입니다.
 - 상태 잠금은 `use_lockfile = true`로 설정합니다.
 - `bootstrap/` 루트는 local state를 사용하며 상태 버킷을 정의합니다.
-- CI는 오프라인 검증만 수행합니다. `fmt`, `init -backend=false` 후 `validate`, TFLint, Checkov까지가 검증 기준이며 `AGENTS.md`와 `README.md` 및 CI 설정과 같습니다.
+- CI는 오프라인 검증만 수행합니다. `fmt`, `init -backend=false` 후 `validate`, TFLint, Checkov까지가 검증 기준이며 `AGENTS.md`와 `README.md` 및 `.github/workflows/ci.yml`과 같습니다.
 - 루트는 `envs/global`과 리전 루트 3개(`envs/us-east-1`, `envs/eu-west-1`, `envs/ap-northeast-2`)로 나눕니다.
 - 리전 루트는 `envs/global`의 출력을 `terraform_remote_state`로 참조합니다.
 

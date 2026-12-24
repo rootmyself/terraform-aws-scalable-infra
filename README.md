@@ -36,11 +36,11 @@ docs/diagrams/      # 아키텍처 다이어그램
 
 ## 현재 상태
 
-초기화 단계입니다. Terraform 코드와 문서(ADR, 용량 산정, 다이어그램)는 아직 작성되지 않았습니다.
+골격·문서·CI가 준비된 초기화 단계입니다. 루트(`bootstrap/`, `envs/global`, 리전 루트 3개)와 문서(ADR, 용량 산정, 다이어그램)가 있으며, `modules/`는 각 모듈의 `README.md`만 있습니다. 리소스는 아직 구현되지 않았습니다(`bootstrap/` 상태 버킷 제외).
 
 ## 로컬 검증
 
-검증 기준은 `.github/workflows/ci.yml`이며(뒤 슬라이스에서 추가), 로컬에서는 루트별로 다음을 실행합니다.
+검증 기준은 `.github/workflows/ci.yml`이며, 로컬에서는 루트별로 다음을 실행합니다.
 
 ```bash
 (
@@ -51,7 +51,7 @@ docs/diagrams/      # 아키텍처 다이어그램
 )
 ```
 
-전체 검증은 `terraform fmt -check -recursive`, `tflint --recursive`, `checkov -d .`까지 포함합니다.
+전체 검증은 `terraform fmt -check -recursive`, `checkov -d .`, 그리고 루트 `.tflint.hcl`을 지정한 `tflint --recursive --config "$(pwd)/.tflint.hcl"`까지 포함합니다. TFLint는 먼저 한 번 `tflint --init --config "$(pwd)/.tflint.hcl"`로 플러그인을 설치한 뒤 실행합니다.
 
 `terraform plan`은 자격 증명이 있을 때만 선택적으로 실행하며, `apply`·`destroy` 및 상태 변경 명령은 실행하지 않습니다.
 

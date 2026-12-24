@@ -11,6 +11,8 @@ variable "state_region" {
 
 # envs/global에는 아직 출력이 없고, 이후 슬라이스에서 추가되는 출력을
 # data.terraform_remote_state.global.outputs로 참조한다(ADR-0002).
+# envs/global 출력이 아직 정의되지 않아 미사용으로 판정된다. 출력을 참조하게 되면 제거한다.
+# tflint-ignore: terraform_unused_declarations
 data "terraform_remote_state" "global" {
   backend = "s3"
 
