@@ -43,10 +43,12 @@ docs/diagrams/      # 아키텍처 다이어그램
 검증 기준은 `.github/workflows/ci.yml`이며(뒤 슬라이스에서 추가), 로컬에서는 루트별로 다음을 실행합니다.
 
 ```bash
-for root in bootstrap envs/global envs/us-east-1 envs/eu-west-1 envs/ap-northeast-2; do
-  terraform -chdir="$root" init -backend=false || exit 1
-  terraform -chdir="$root" validate || exit 1
-done
+(
+  for root in bootstrap envs/global envs/us-east-1 envs/eu-west-1 envs/ap-northeast-2; do
+    terraform -chdir="$root" init -backend=false || exit 1
+    terraform -chdir="$root" validate || exit 1
+  done
+)
 ```
 
 전체 검증은 `terraform fmt -check -recursive`, `tflint --recursive`, `checkov -d .`까지 포함합니다.
