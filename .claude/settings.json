@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(terraform apply *)",
+      "Bash(terraform -chdir=* apply *)",
+      "Bash(terraform destroy *)",
+      "Bash(terraform -chdir=* destroy *)",
+      "Bash(terraform import *)",
+      "Bash(terraform -chdir=* import *)",
+      "Bash(terraform state rm *)",
+      "Bash(terraform -chdir=* state rm *)",
+      "Bash(terraform state mv *)",
+      "Bash(terraform -chdir=* state mv *)",
+      "Bash(terraform state push *)",
+      "Bash(terraform -chdir=* state push *)",
+      "Bash(terraform force-unlock *)",
+      "Bash(terraform -chdir=* force-unlock *)"
+    ]
+  }
+}
