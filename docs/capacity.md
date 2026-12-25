@@ -85,7 +85,7 @@
 
 - [AWS] cluster mode disabled 클러스터는 읽기 복제본을 0~5개 둘 수 있고, 복제본이 최소 1개면 Multi-AZ를 지원합니다. primary 엔드포인트는 쓰기에 쓰고, reader 엔드포인트는 읽기 복제본에 연결을 분산합니다. 출처: <https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Replication.Redis-RedisCluster.html>, <https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Endpoints.html>
 - [AWS] `reserved-memory-percent` 기본값은 25%이며 줄이지 말라고 권고합니다. `maxmemory`는 광고 메모리에서 예약분을 뺀 값입니다. 출처: <https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/redis-memory-management.html>
-- [AWS] Redis OSS 노드 스펙: `cache.r7g.large`는 13.07 GiB, 기준 대역폭 0.937 Gbps이고 `cache.r7g.xlarge`는 26.32 GiB, 기준 대역폭 1.876 Gbps입니다(둘 다 버스트 12.5 Gbps는 최선 노력이라 기준값으로 쓰지 않습니다). 출처: <https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/CacheNodes.SupportedTypes.html>
+- [AWS] Redis OSS 노드 스펙: `cache.r7g.large`는 13.07 GiB, 기준 대역폭 0.937 Gbps, `cache.r7g.xlarge`는 26.32 GiB, 기준 대역폭 1.876 Gbps, `cache.r7g.2xlarge`는 52.82 GiB, 기준 대역폭 3.75 Gbps입니다(버스트는 각각 12.5 Gbps, 12.5 Gbps, 15 Gbps이며 최선 노력이라 기준값으로 쓰지 않습니다). 출처: <https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/CacheNodes.SupportedTypes.html>
 
 **메모리**
 
@@ -95,16 +95,19 @@
 
 **대역폭**
 
-[가정] 피크 읽기 45,000/s는 모두 5 KB 피드 페이지 조회이고 히트율 90%로 40,500회가 캐시에서 처리됩니다. 세션 조회는 모든 요청 50,000/s마다 1 KB를 읽습니다. 노드 1개 장애 시 남은 2개 노드에 트래픽이 균등하게 나뉜다고 봅니다.
+[가정] 피크 읽기 45,000/s는 모두 5 KB 피드 페이지 조회이고 히트율 90%로 40,500회가 캐시에서 처리됩니다. 세션 조회는 모든 요청 50,000/s마다 1 KB를 읽습니다. cluster mode disabled 클러스터가 primary 1 + replica 2일 때 replica 1개가 빠지거나 primary가 빠져 replica 1개가 primary로 승격되면, reader 엔드포인트는 읽기 복제본에만 연결을 분산하므로 읽기를 처리할 replica가 1개만 남습니다.
 
-- [계산] 노드 1개당: (45,000 × 0.9 × 5 KB + 50,000 × 1 KB) × 8 ÷ 2 = (202,500 + 50,000) KB/s × 8 ÷ 2 = 1,010,000 kbit/s = 1.01 Gbps.
-- [계산] 미스 시 채우기(피드 45,000 × 0.1 × 5 KB = 22,500 KB/s, 세션 50,000 × 0.1 × 1 KB = 5,000 KB/s)와 쓰기 무효화(5,000 × 1 KB = 5,000 KB/s)를 더하면 (252,500 + 32,500) KB/s × 8 ÷ 2 = 1.14 Gbps입니다.
-- [계산] 메모리만 보면 `cache.r7g.large`의 25% 예약 후 약 9.8 GiB로 6 GB(약 5.59 GiB)를 수용하지만, 기준 대역폭 0.937 Gbps가 1.01 Gbps(미스 포함 1.14 Gbps)보다 작습니다. `cache.r7g.xlarge`의 1.876 Gbps와 26.32 GiB는 둘 다 충족합니다. 따라서 메모리가 아니라 대역폭이 노드 타입을 결정합니다.
+[가정] 장애 조치 피크에서 생존 replica 1대가 받는 명령률은 세션 조회 50,000/s + 피드 조회 45,000/s = 95,000 reads/s입니다. 노드당 명령 처리량은 AWS 문서에서 확인하지 않았으므로 부하 시험으로 확인해야 합니다.
+
+- [계산] 정상(리전 정상, replica 2대가 읽기를 나눔): 노드 1개당 읽기 (45,000 × 0.9 × 5 KB + 50,000 × 1 KB) × 8 ÷ 2 = (202,500 + 50,000) KB/s × 8 ÷ 2 = 1,010,000 kbit/s = 1.01 Gbps. 여기에 복제 트래픽 0.26 Gbps가 노드마다 들어와 노드당 1.01 + 0.26 = 1.27 Gbps입니다.
+- [계산] 복제 트래픽: 미스 시 채우기(피드 45,000 × 0.1 × 5 KB = 22,500 KB/s, 세션 50,000 × 0.1 × 1 KB = 5,000 KB/s)와 쓰기 무효화(5,000 × 1 KB = 5,000 KB/s)를 합한 32,500 KB/s × 8 = 260,000 kbit/s = 0.26 Gbps입니다. replica가 받는 복제 트래픽은 읽기 분담과 무관하게 전체가 들어옵니다.
+- [계산] 장애 시(생존 replica 1대가 모든 읽기 처리): 읽기 (45,000 × 0.9 × 5 KB + 50,000 × 1 KB) × 8 = 252,500 KB/s × 8 = 2,020,000 kbit/s = 2.02 Gbps. 여기에 복제 트래픽 32,500 KB/s × 8 = 0.26 Gbps를 더하면 (252,500 + 32,500) KB/s × 8 = 2,280,000 kbit/s = 2.28 Gbps입니다.
+- [계산] 비교: 메모리만 보면 `cache.r7g.large`의 25% 예약 후 약 9.8 GiB로 6 GB(약 5.59 GiB)를 수용하지만, 기준 대역폭이 `cache.r7g.large` 0.937 Gbps, `cache.r7g.xlarge` 1.876 Gbps로 장애 시 2.28 Gbps에 못 미칩니다. `cache.r7g.2xlarge`는 52.82 GiB(25% 예약 후 약 39.6 GiB)와 기준 대역폭 3.75 Gbps로 2.28 Gbps(정상 1.27 Gbps)를 충족합니다. 따라서 메모리가 아니라 대역폭이 노드 타입을 결정합니다.
 
 | 변수 | 기본값 | 근거 |
 |---|---|---|
-| `node_type` | `cache.r7g.xlarge` | 노드 1개 장애 시 1.01 Gbps/노드(미스 포함 1.14 Gbps)가 `cache.r7g.large` 0.937 Gbps를 넘고 `cache.r7g.xlarge` 1.876 Gbps 안에 듦 |
-| `replica_count` | 2 | primary 1 + replica 2로 가용 영역별 1개, 노드 1개 장애 시 2개 노드로 처리 |
+| `node_type` | `cache.r7g.2xlarge` | 정상 노드당 1.27 Gbps, 장애 시 생존 replica 1대가 2.28 Gbps. `cache.r7g.large` 0.937 Gbps, `cache.r7g.xlarge` 1.876 Gbps로는 부족하고 `cache.r7g.2xlarge` 3.75 Gbps 안에 듦 |
+| `replica_count` | 2 | primary 1 + replica 2로 가용 영역별 1개. 노드 1개 장애 시 남는 replica 1대가 모든 읽기를 처리 |
 
 ## Aurora
 
