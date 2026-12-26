@@ -44,7 +44,7 @@ variable "public_subnet_cidrs" {
 }
 
 variable "private_subnet_cidrs" {
-  description = "사설 서브넷 CIDR 목록. availability_zones와 개수·순서를 맞춘다. docs/capacity.md의 \"ECS 태스크 수\" 절 기준: 최대 201개 태스크가 2개 가용 영역에 나뉘면 AZ당 101개 IP, 롤링 배포로 태스크가 2배(최대 202개)가 되는 동안에도 /24(사용 가능 251개)면 충분하므로 /24 이상 규모(prefix 길이 24 이하)여야 한다"
+  description = "사설 서브넷 CIDR 목록. availability_zones와 개수·순서를 맞춘다. docs/capacity.md의 \"ECS 태스크 수\" 절을 근거로 최대 201개 태스크가 2개 가용 영역에 나뉘면 AZ당 101개 IP가 필요하다. 이 모듈의 여유 가정으로 롤링 배포 때 태스크가 2배가 되면 AZ당 최대 202개 IP가 필요하며 /24의 사용 가능 IP는 251개이므로 /24 이상 규모(prefix 길이 24 이하)여야 한다"
   type        = list(string)
 
   validation {
