@@ -24,8 +24,8 @@
 | `name` | 리소스 이름 접두사 |
 | `vpc_cidr` | VPC CIDR 대역 |
 | `availability_zones` | 서브넷을 배치할 가용 영역 목록 |
-| `public_subnet_cidrs` | 공용 서브넷 CIDR 목록(/27 이상 규모, 정렬한 순서로 availability_zones와 대응) |
-| `private_subnet_cidrs` | 사설 서브넷 CIDR 목록(/24 이상 규모, 정렬한 순서로 availability_zones와 대응) |
+| `public_subnet_cidrs` | 공용 서브넷 CIDR 목록(/27 이상 규모, availability_zones와 같은 순서로 대응) |
+| `private_subnet_cidrs` | 사설 서브넷 CIDR 목록(/24 이상 규모, availability_zones와 같은 순서로 대응) |
 | `container_port` | ECS 태스크 컨테이너 포트 |
 | `aurora_port` | Aurora 데이터베이스 포트 |
 | `redis_port` | ElastiCache Redis 포트(기본값 6379) |
