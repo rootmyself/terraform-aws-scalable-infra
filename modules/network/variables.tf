@@ -63,7 +63,7 @@ variable "container_port" {
   type        = number
 
   validation {
-    condition     = var.container_port >= 1 && var.container_port <= 65535
+    condition     = var.container_port >= 1 && var.container_port <= 65535 && floor(var.container_port) == var.container_port
     error_message = "container_port는 1에서 65535 사이의 정수여야 합니다."
   }
 }
@@ -73,7 +73,7 @@ variable "aurora_port" {
   type        = number
 
   validation {
-    condition     = var.aurora_port >= 1 && var.aurora_port <= 65535
+    condition     = var.aurora_port >= 1 && var.aurora_port <= 65535 && floor(var.aurora_port) == var.aurora_port
     error_message = "aurora_port는 1에서 65535 사이의 정수여야 합니다."
   }
 }
@@ -84,7 +84,7 @@ variable "redis_port" {
   default     = 6379
 
   validation {
-    condition     = var.redis_port >= 1 && var.redis_port <= 65535
+    condition     = var.redis_port >= 1 && var.redis_port <= 65535 && floor(var.redis_port) == var.redis_port
     error_message = "redis_port는 1에서 65535 사이의 정수여야 합니다."
   }
 }
