@@ -49,6 +49,20 @@ run "capacity_defaults" {
   }
 
   assert {
+    condition = alltrue([
+      var.desired_count == 114,
+      var.min_capacity == 57,
+      var.max_capacity == 201,
+      var.cpu == 1024,
+      var.memory == 2048,
+      var.target_requests_per_task == 18000,
+      var.health_check_path == "/",
+      var.log_retention_days == 30,
+    ])
+    error_message = "입력 변수 기본값이 docs/capacity.md의 용량 값과 운영 가정에 맞지 않습니다."
+  }
+
+  assert {
     condition     = aws_ecs_service.app.deployment_minimum_healthy_percent == 100 && aws_ecs_service.app.deployment_maximum_percent == 200
     error_message = "배포 최소·최대 비율이 100/200이 아닙니다."
   }
