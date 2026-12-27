@@ -10,6 +10,7 @@
 - 컨테이너 이미지(`container_image`), 컨테이너 포트(`container_port`), ACM 인증서(`certificate_arn`) 값은 아직 정하지 않았으므로 변수에 기본값을 두지 않습니다.
 - 컨테이너는 읽기 전용 루트 파일 시스템으로 실행하므로 샘플 앱 이미지가 쓰기 가능한 루트 디렉터리를 요구하면 안 됩니다.
 - 만들지 않는 것: VPC·서브넷·보안 그룹([`modules/network`](../network/README.md)), ElastiCache·Aurora·DynamoDB, CloudFront·WAF, Route53 레코드.
+- ALB 보안 그룹은 모든 CloudFront 배포가 공유하는 prefix list를 허용하므로 다른 배포가 WAF를 우회해 ALB에 닿을 수 있습니다. 오리진 검증(예: 비밀 헤더)은 `modules/edge`와 함께 결정해야 하며 리전 환경을 조립하기 전에 정하고 이 모듈에는 구현하지 않습니다.
 
 ## 사용 루트
 
@@ -30,7 +31,7 @@
 | `alb_security_group_id` | ALB 보안 그룹 ID |
 | `service_security_group_id` | ECS 서비스 보안 그룹 ID |
 | `container_image` | 샘플 앱 컨테이너 이미지 |
-| `container_port` | 샘플 앱 컨테이너 포트(`modules/network`의 값과 같아야 함) |
+| `container_port` | 샘플 앱 컨테이너 포트 |
 | `certificate_arn` | HTTPS 리스너용 ACM 인증서 ARN(ALB와 같은 리전) |
 | `desired_count` | ECS 서비스 희망 태스크 수 |
 | `min_capacity` | Auto Scaling 최소 태스크 수 |

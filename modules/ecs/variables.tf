@@ -13,7 +13,7 @@ variable "vpc_id" {
 }
 
 variable "public_subnet_ids" {
-  description = "ALB용 공용 서브넷 ID 목록. docs/capacity.md의 3개 가용 영역 가정에 맞춰 3개 이상의 서로 다른 서브넷을 받는다"
+  description = "ALB용 공용 서브넷 ID 목록. docs/capacity.md의 3개 가용 영역 가정에 맞춰 3개 이상을 받으며 각 서브넷은 서로 다른 가용 영역에 있어야 한다. 이 모듈은 ID가 서로 다른지만 검사하고 modules/network의 public_subnet_ids 출력이 이 조건을 만족한다"
   type        = list(string)
   validation {
     condition     = length(var.public_subnet_ids) >= 3 && length(distinct(var.public_subnet_ids)) == length(var.public_subnet_ids)
@@ -22,7 +22,7 @@ variable "public_subnet_ids" {
 }
 
 variable "private_subnet_ids" {
-  description = "ECS 태스크용 사설 서브넷 ID 목록. docs/capacity.md의 3개 가용 영역 가정에 맞춰 3개 이상의 서로 다른 서브넷을 받는다"
+  description = "ECS 태스크용 사설 서브넷 ID 목록. docs/capacity.md의 3개 가용 영역 가정에 맞춰 3개 이상을 받으며 각 서브넷은 서로 다른 가용 영역에 있어야 한다. 이 모듈은 ID가 서로 다른지만 검사하고 modules/network의 private_subnet_ids 출력이 이 조건을 만족한다"
   type        = list(string)
   validation {
     condition     = length(var.private_subnet_ids) >= 3 && length(distinct(var.private_subnet_ids)) == length(var.private_subnet_ids)
