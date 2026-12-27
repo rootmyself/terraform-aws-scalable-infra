@@ -35,28 +35,17 @@ run "capacity_defaults" {
   command = plan
 
   assert {
-    condition     = var.desired_count == 114 && var.min_capacity == 57 && var.max_capacity == 201
-    error_message = "기본 태스크 수가 docs/capacity.md의 ECS 태스크 수 절과 다릅니다."
-  }
-
-  assert {
-    condition     = var.cpu == 1024 && var.memory == 2048
-    error_message = "기본 Fargate CPU·메모리가 docs/capacity.md와 다릅니다."
-  }
-
-  assert {
-    condition     = var.target_requests_per_task == 18000
-    error_message = "기본 target_requests_per_task는 300 RPS × 60초 = 18000이어야 합니다."
-  }
-
-  assert {
-    condition     = var.health_check_path == "/" && var.log_retention_days == 30
-    error_message = "운영 가정 기본값이 health_check_path `/`, log_retention_days 30과 다릅니다."
-  }
-
-  assert {
-    condition     = aws_ecs_service.app.desired_count == 114
-    error_message = "ECS 서비스 desired_count가 기본값 114가 아닙니다."
+    condition = alltrue([
+      aws_ecs_service.app.desired_count == 114,
+      aws_appautoscaling_target.service.min_capacity == 57,
+      aws_appautoscaling_target.service.max_capacity == 201,
+      aws_appautoscaling_policy.requests.target_tracking_scaling_policy_configuration[0].target_value == 18000,
+      aws_ecs_task_definition.app.cpu == "1024",
+      aws_ecs_task_definition.app.memory == "2048",
+      aws_lb_target_group.this.health_check[0].path == "/",
+      aws_cloudwatch_log_group.app.retention_in_days == 30,
+    ])
+    error_message = "기본값(태스크 수, Auto Scaling, CPU·메모리, 상태 확인, 로그 보존)이 docs/capacity.md와 운영 가정에 맞지 않습니다."
   }
 
   assert {
@@ -68,15 +57,14 @@ run "capacity_defaults" {
     condition     = aws_ecs_service.app.deployment_circuit_breaker[0].enable && aws_ecs_service.app.deployment_circuit_breaker[0].rollback
     error_message = "배포 회로 차단기의 롤백이 켜져 있지 않습니다."
   }
-
-  assert {
-    condition     = aws_ecs_task_definition.app.cpu == "1024" && aws_ecs_task_definition.app.memory == "2048"
-    error_message = "태스크 정의 CPU·메모리가 기본값과 다릅니다."
-  }
 }
 
 run "service_and_autoscaling_wiring" {
   command = plan
+
+  variables {
+    log_retention_days = 90
+  }
 
   assert {
     condition     = aws_appautoscaling_target.service.min_capacity == 57 && aws_appautoscaling_target.service.max_capacity == 201
@@ -94,8 +82,14 @@ run "service_and_autoscaling_wiring" {
   }
 
   assert {
-    condition     = aws_lb_listener.https.port == 443 && aws_lb_listener.https.protocol == "HTTPS"
-    error_message = "리스너가 HTTPS 443이 아닙니다."
+    condition = alltrue([
+      aws_lb_listener.https.port == 443,
+      aws_lb_listener.https.protocol == "HTTPS",
+      aws_lb_listener.https.ssl_policy == "ELBSecurityPolicy-TLS13-1-2-2021-06",
+      aws_lb_listener.https.certificate_arn == "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000",
+      aws_cloudwatch_log_group.app.retention_in_days == 90,
+    ])
+    error_message = "리스너 HTTPS 443·TLS 정책·인증서 또는 비기본 로그 보존 90일이 리소스에 반영되지 않았습니다."
   }
 
   assert {
