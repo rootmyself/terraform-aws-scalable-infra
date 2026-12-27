@@ -151,6 +151,41 @@ run "service_and_autoscaling_wiring" {
   }
 }
 
+run "accepts_non_default_cpu_memory_pair" {
+  command = plan
+
+  variables {
+    cpu    = 8192
+    memory = 20480
+  }
+
+  assert {
+    condition     = aws_ecs_task_definition.app.cpu == "8192" && aws_ecs_task_definition.app.memory == "20480"
+    error_message = "비기본 Fargate CPU·메모리 조합이 태스크 정의에 반영되지 않았습니다."
+  }
+}
+
+run "rejects_memory_not_valid_for_cpu" {
+  command = plan
+
+  variables {
+    cpu    = 1024
+    memory = 1024
+  }
+
+  expect_failures = [var.memory]
+}
+
+run "rejects_unsupported_cpu" {
+  command = plan
+
+  variables {
+    cpu = 768
+  }
+
+  expect_failures = [var.cpu]
+}
+
 run "rejects_desired_count_outside_range" {
   command = plan
 

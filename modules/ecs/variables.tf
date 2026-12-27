@@ -98,8 +98,8 @@ variable "cpu" {
   type        = number
   default     = 1024
   validation {
-    condition     = var.cpu >= 1 && floor(var.cpu) == var.cpu
-    error_message = "cpu는 1 이상의 정수여야 합니다."
+    condition     = contains([256, 512, 1024, 2048, 4096, 8192, 16384], var.cpu)
+    error_message = "cpu는 Fargate가 지원하는 값(256, 512, 1024, 2048, 4096, 8192, 16384) 중 하나여야 합니다."
   }
 }
 
@@ -108,8 +108,8 @@ variable "memory" {
   type        = number
   default     = 2048
   validation {
-    condition     = var.memory >= 1 && floor(var.memory) == var.memory
-    error_message = "memory는 1 이상의 정수여야 합니다."
+    condition     = !contains([256, 512, 1024, 2048, 4096, 8192, 16384], var.cpu) || contains(lookup(local.fargate_memory, tostring(var.cpu), []), var.memory)
+    error_message = "memory는 선택한 cpu에서 Fargate가 허용하는 조합이어야 합니다."
   }
 }
 
