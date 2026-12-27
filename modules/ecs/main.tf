@@ -174,6 +174,7 @@ resource "aws_appautoscaling_target" "service" {
   scalable_dimension = "ecs:service:DesiredCount"
   min_capacity       = var.min_capacity
   max_capacity       = var.max_capacity
+  tags               = merge(var.tags, { Name = "${var.name}-autoscaling" })
 }
 
 # ALBRequestCountPerTarget은 분당 요청 수이므로 target_requests_per_task도 분당 값이다.
