@@ -6,7 +6,7 @@
 
 ## 책임
 
-- 만드는 것: 리전 ALB, ECS Fargate 서비스, Auto Scaling 정책, IAM 역할, CloudWatch 로그 그룹.
+- 만드는 것: 리전 ALB, ECS Fargate 서비스, Auto Scaling 정책.
 - 컨테이너 이미지(`container_image`), 컨테이너 포트(`container_port`), ACM 인증서(`certificate_arn`) 값은 아직 정하지 않았으므로 변수에 기본값을 두지 않습니다.
 - 컨테이너는 읽기 전용 루트 파일 시스템으로 실행하므로 샘플 앱 이미지가 쓰기 가능한 루트 디렉터리를 요구하면 안 됩니다.
 - 만들지 않는 것: VPC·서브넷·보안 그룹([`modules/network`](../network/README.md)), ElastiCache·Aurora·DynamoDB, CloudFront·WAF, Route53 레코드.
@@ -31,7 +31,7 @@
 | `alb_security_group_id` | ALB 보안 그룹 ID |
 | `service_security_group_id` | ECS 서비스 보안 그룹 ID |
 | `container_image` | 샘플 앱 컨테이너 이미지 |
-| `container_port` | 샘플 앱 컨테이너 포트 |
+| `container_port` | 샘플 앱 컨테이너 포트(`modules/network`의 값과 같아야 함) |
 | `certificate_arn` | HTTPS 리스너용 ACM 인증서 ARN(ALB와 같은 리전) |
 | `desired_count` | ECS 서비스 희망 태스크 수 |
 | `min_capacity` | Auto Scaling 최소 태스크 수 |
