@@ -9,10 +9,26 @@
 - 만드는 것: `writer` 역할은 Aurora Global Database의 전역 클러스터와 쓰기 리전의 리전 클러스터, `reader` 역할은 다른 리전에서 전역 클러스터에 합류하는 읽기 전용 보조 클러스터. 두 역할 모두 DB 서브넷 그룹과 리전 인스턴스를 만든다.
 - 만들지 않는 것: VPC·서브넷·보안 그룹([`modules/network`](../network/README.md)), KMS 키 생성, Secrets Manager 비밀 관리·회전, 스키마·데이터 마이그레이션, DynamoDB·ElastiCache, RDS Proxy(ADR-0004 미결), 쓰기 전달(write forwarding).
 - ADR-0003이 미결이므로 쓰기 리전을 가정하지 않는다. `role`은 기본값이 없고 루트가 리전별 역할을 정해 넘긴다.
+- `role`은 최초 프로비저닝 시점의 역할만 나타낸다. 장애 조치로 쓰기 리전이 바뀐 뒤에는 이 값을 서로 바꾸지 않는다. 실제 권한·승격은 AWS의 전역 클러스터 상태가 결정한다.
 
 ## 사용 루트
 
-쓰기 리전이 아직 정해지지 않아 루트 조립은 확정되지 않았습니다. 루트가 정해지면 `writer` 역할을 쓰기 리전 루트에서, `reader` 역할을 나머지 리전 루트에서 각각 호출합니다. **writer를 먼저 적용해 `global_cluster_id` 출력을 만든 뒤 reader를 적용해야 합니다.** reader는 writer의 `global_cluster_id`를 입력으로 받습니다.
+쓰기 리전이 아직 정해지지 않아 루트 조립은 확정되지 않았습니다. 루트가 정해지면 `writer` 역할을 쓰기 리전 루트에서, `reader` 역할을 나머지 리전 루트에서 각각 호출합니다. **writer를 먼저 적용해 `global_cluster_id` 출력을 만든 뒤 reader를 적용해야 합니다.** reader는 writer의 `global_cluster_id`와 `source_region`(writer의 리전)을 입력으로 받습니다.
+
+## 엔진 버전과 업그레이드
+
+- 엔진 업그레이드는 전역 클러스터가 소유한다. `aws_rds_cluster`는 provider 지침에 따라 `engine_version`과 `replication_source_identifier` 변경을 무시하므로, 리전 클러스터가 전역 클러스터의 업그레이드를 다시 계획하거나 보조 클러스터를 승격으로 오인하지 않는다.
+- 리전 인스턴스의 `engine_version`은 리전 클러스터의 현재 `engine_version`을 따른다.
+- reader 클러스터에 넘기는 `engine_version`은 생성 시점에만 쓰인다. 읽기 리전의 주 버전(major version) 업그레이드는 이 모듈이 다루지 않는다.
+
+## 파괴 절차
+
+이 모듈은 전역·리전 클러스터의 삭제 보호를 기본으로 켠다(`deletion_protection = true`). 해체는 다음 순서로 한다.
+
+1. `deletion_protection = false`로 바꾸고 먼저 적용해 보호를 끈다.
+2. 보조(reader) 클러스터를 전역 클러스터에서 분리·제거한 뒤 기본(writer) 클러스터를 제거한다.
+3. 인스턴스를 제거하기 전에 대상을 확인한다. 인스턴스 수를 줄이거나 모듈을 삭제하면 인스턴스가 바로 제거된다.
+4. `skip_final_snapshot = false`라서 클러스터 삭제 시 최종 스냅샷이 남는다. 기본 이름은 `<name>-<role>-final`이며 `final_snapshot_identifier`로 바꿀 수 있다.
 
 ## 비밀번호와 키 책임
 
@@ -24,7 +40,7 @@
 
 ## 입력·출력
 
-용량 산정에서 도출하는 입력 기본값은 [`docs/capacity.md`](../../docs/capacity.md)의 Aurora 절에서 정하며, 이 문서에는 기본값을 적지 않습니다.
+용량 산정에서 도출하는 입력 기본값의 근거는 [`docs/capacity.md`](../../docs/capacity.md)의 Aurora 절에 있다.
 
 ### 입력
 
@@ -39,20 +55,25 @@
 | `availability_zones` | 인스턴스를 배치할 가용 영역 목록(서로 다른 가용 영역 2개 이상, 인덱스 나머지 연산으로 분산) |
 | `security_group_ids` | 보안 그룹 ID 목록(서로 다른 보안 그룹 1개 이상) |
 | `global_cluster_id` | 합류할 전역 클러스터 ID(reader 필수, writer는 `null`) |
+| `source_region` | 암호화된 복제 클러스터의 원본 리전(reader 필수, writer는 `null`) |
+| `deletion_protection` | 전역·리전 클러스터의 삭제 보호 여부(기본값 `true`, `null` 불가) |
+| `final_snapshot_identifier` | 최종 스냅샷 식별자(`null`이면 `<name>-<role>-final`, 1~63자 RDS 스냅샷 식별자 규칙) |
 | `master_username` | 마스터 사용자 이름(writer 필수, reader는 `null`) |
 | `master_password_wo` | 마스터 비밀번호 write-only 값(writer 필수, reader는 `null`, ephemeral·sensitive) |
 | `master_password_wo_version` | 비밀번호 버전 번호(writer 필수, reader는 `null`) |
 | `kms_key_id` | 저장 암호화용 KMS 키 ID(writer 선택, reader 필수) |
 | `instance_class` | 인스턴스 클래스([`docs/capacity.md`](../../docs/capacity.md) Aurora 절에서 도출) |
-| `instance_count` | 리전별 인스턴스 수(2~16 정수, [`docs/capacity.md`](../../docs/capacity.md) Aurora 절에서 도출) |
+| `instance_count` | 리전별 인스턴스 수(2~16 정수). 기본값 2는 [`docs/capacity.md`](../../docs/capacity.md) Aurora 절에서 도출하고, 16 상한은 용량 산정이 아니라 Aurora 클러스터당 인스턴스 한도(쓰기 1대 + Aurora Replica 15대)다 |
 | `tags` | 공통 태그 |
+
+`instance_count`에서는 기본값 2만 `docs/capacity.md`의 Aurora 절에서 도출한 값이고, 16 상한은 Aurora 한도다. 백업 보존 기간 7일은 `docs/capacity.md`에서 도출한 값이 아니라 운영 가정으로 둔 값이다.
 
 ### 출력
 
 | 이름 | 설명 |
 |---|---|
 | `global_cluster_id` | 전역 클러스터 ID(writer는 생성한 ID, reader는 입력 ID) |
-| `writer_endpoint` | 쓰기 리전의 쓰기 엔드포인트(reader 역할에서는 null) |
+| `writer_endpoint` | 전역 클러스터의 쓰기 엔드포인트(writer는 장애 조치를 따라가는 `aws_rds_global_cluster.endpoint`, reader는 `null`) |
 | `reader_endpoint` | 읽기 엔드포인트 |
 | `port` | 데이터베이스 포트 |
 
