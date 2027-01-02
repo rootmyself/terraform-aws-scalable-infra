@@ -29,7 +29,6 @@ resource "aws_rds_cluster" "this" {
   #checkov:skip=CKV_AWS_162:IAM DB 인증은 애플리케이션 인증 방식 설계가 이번 모듈 범위 밖이라 켜지 않는다
   #checkov:skip=CKV_AWS_324:엔진(MySQL·PostgreSQL)이 미정이라 내보낼 CloudWatch 로그 목록을 확정할 수 없다
   #checkov:skip=CKV2_AWS_8:AWS Backup 계획과 보존 정책 수립이 이번 모듈 범위 밖이라 생략한다
-  # 병렬·재시작 중 provider가 replication_source_identifier를 채워도 승격으로 오인해 교체 계획을 세우지 않게 한다.
   cluster_identifier         = local.cluster_identifier
   engine                     = var.engine
   engine_version             = var.engine_version
@@ -51,10 +50,15 @@ resource "aws_rds_cluster" "this" {
   copy_tags_to_snapshot   = true
   tags                    = merge(var.tags, { Name = local.cluster_identifier })
 
+  # AWS가 채운 replication_source_identifier를 Terraform이 null로 지우면
+  # 보조 클러스터가 승격되므로 ignore_changes로 보존한다.
+  # engine_version 업그레이드는 전역 클러스터가 소유하고,
+  # source_region은 생성 시에만 쓰이므로(ForceNew) 둘 다 변경을 무시한다.
   lifecycle {
     ignore_changes = [
       replication_source_identifier,
       engine_version,
+      source_region,
     ]
   }
 }
