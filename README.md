@@ -36,7 +36,7 @@ docs/diagrams/      # 아키텍처 다이어그램
 
 ## 현재 상태
 
-골격·문서·CI가 준비된 초기화 단계입니다. 루트(`bootstrap/`, `envs/global`, 리전 루트 3개)와 문서(ADR, 용량 산정, 다이어그램)가 있으며, `modules/`는 `network`·`ecs`·`cache` 모듈이 구현되었고 `aurora`·`dynamodb`·`edge`는 각 모듈의 `README.md`만 있습니다. `bootstrap/`의 상태 버킷 외에는 리전 환경에서 모듈을 조립하지 않았습니다(#15).
+골격·문서·CI가 준비된 초기화 단계입니다. 루트(`bootstrap/`, `envs/global`, 리전 루트 3개)와 문서(ADR, 용량 산정, 다이어그램)가 있으며, `modules/`는 `network`·`ecs`·`cache`·`aurora` 모듈이 구현되었고 `dynamodb`·`edge`는 각 모듈의 `README.md`만 있습니다. `bootstrap/`의 상태 버킷 외에는 리전 환경에서 모듈을 조립하지 않았습니다(#15).
 
 ## 로컬 검증
 
