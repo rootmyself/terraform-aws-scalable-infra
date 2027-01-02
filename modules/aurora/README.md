@@ -13,22 +13,25 @@
 
 ## 사용 루트
 
-쓰기 리전이 아직 정해지지 않아 루트 조립은 확정되지 않았습니다. 루트가 정해지면 `writer` 역할을 쓰기 리전 루트에서, `reader` 역할을 나머지 리전 루트에서 각각 호출합니다. **writer를 먼저 적용해 `global_cluster_id` 출력을 만든 뒤 reader를 적용해야 합니다.** reader는 writer의 `global_cluster_id`와 `source_region`(writer의 리전)을 입력으로 받습니다.
+쓰기 리전이 아직 정해지지 않아 루트 조립은 확정되지 않았습니다. 루트가 정해지면 `writer` 역할을 쓰기 리전 루트에서, `reader` 역할을 나머지 리전 루트에서 각각 호출합니다. **writer를 먼저 적용해 `global_cluster_id` 출력을 만든 뒤 reader를 적용해야 합니다.** reader는 writer의 `global_cluster_id`와 writer가 있는 리전을 `source_region`으로 받습니다. 장애 조치 뒤 새 reader를 추가할 때는 `role` 라벨이 아니라 현재 AWS 전역 클러스터의 기본(primary) 클러스터가 있는 리전을 `source_region`으로 넘깁니다.
 
-## 엔진 버전과 업그레이드
+## 드리프트 보호와 업그레이드
 
-- 엔진 업그레이드는 전역 클러스터가 소유한다. `aws_rds_cluster`는 provider 지침에 따라 `engine_version`과 `replication_source_identifier` 변경을 무시하므로, 리전 클러스터가 전역 클러스터의 업그레이드를 다시 계획하거나 보조 클러스터를 승격으로 오인하지 않는다.
+- 엔진 업그레이드는 전역 클러스터가 소유한다. `aws_rds_cluster`는 `engine_version` 변경을 무시하므로 리전 클러스터가 전역 클러스터의 업그레이드를 다시 계획하지 않는다.
+- AWS가 보조 클러스터에 채워 넣는 `replication_source_identifier`를 Terraform이 설정값 `null`로 지우지 않도록 `ignore_changes`에 둔다. 이 값을 지우는 변경은 보조 클러스터를 승격시킬 수 있다.
+- `source_region`은 ForceNew(생성 시에만 사용)이므로 `ignore_changes`에 두어 입력이 바뀌어도 기존 클러스터를 교체하지 않는다. 새로 만드는 reader는 그 시점의 현재 기본 리전을 `source_region`으로 받는다.
 - 리전 인스턴스의 `engine_version`은 리전 클러스터의 현재 `engine_version`을 따른다.
 - reader 클러스터에 넘기는 `engine_version`은 생성 시점에만 쓰인다. 읽기 리전의 주 버전(major version) 업그레이드는 이 모듈이 다루지 않는다.
 
 ## 파괴 절차
 
-이 모듈은 전역·리전 클러스터의 삭제 보호를 기본으로 켠다(`deletion_protection = true`). 해체는 다음 순서로 한다.
+이 모듈은 전역·리전 클러스터의 삭제 보호를 기본으로 켠다(`deletion_protection = true`). 장애 조치 뒤에는 `writer`·`reader` 입력 라벨이 실제 클러스터 역할과 일치하지 않을 수 있으므로 라벨 순서가 아니라 AWS 전역 클러스터의 현재 구성원을 기준으로 해체한다. 별도 state로 나뉜 루트들은 이 순서를 강제할 수 없다.
 
-1. `deletion_protection = false`로 바꾸고 먼저 적용해 보호를 끈다.
-2. 보조(reader) 클러스터를 전역 클러스터에서 분리·제거한 뒤 기본(writer) 클러스터를 제거한다.
-3. 인스턴스를 제거하기 전에 대상을 확인한다. 인스턴스 수를 줄이거나 모듈을 삭제하면 인스턴스가 바로 제거된다.
-4. `skip_final_snapshot = false`라서 클러스터 삭제 시 최종 스냅샷이 남는다. 기본 이름은 `<name>-<role>-final`이며 `final_snapshot_identifier`로 바꿀 수 있다.
+1. AWS에서 전역 클러스터의 현재 구성원을 조회해 어느 클러스터가 현재 기본(primary)이고 어느 클러스터가 보조(secondary)인지 확인한다.
+2. 모든 루트에서 `deletion_protection = false`로 바꾸고 적용한 뒤, AWS에서 각 클러스터의 삭제 보호가 실제로 꺼졌는지 확인한다.
+3. 최종 스냅샷 이름이 기존 스냅샷과 겹치지 않도록 사용하지 않은 `final_snapshot_identifier`를 정한다. `skip_final_snapshot = false`라서 클러스터 삭제 시 최종 스냅샷이 남는다.
+4. 현재 보조 클러스터를 모두 제거한 뒤 현재 기본 클러스터를 제거한다. 인스턴스 제거로 클러스터가 내려가기 전에 이 순서를 지키고, 인스턴스를 제거하기 전에 대상을 확인한다.
+5. 전역 클러스터를 가진 루트는 구성원 클러스터가 모두 제거된 뒤 마지막으로 `aws_rds_global_cluster`를 제거한다.
 
 ## 비밀번호와 키 책임
 
