@@ -655,3 +655,53 @@ run "rejects_empty_final_snapshot_identifier" {
 
   expect_failures = [var.final_snapshot_identifier]
 }
+
+# replication_source_identifier는 provider 스키마상 computed가 아닌 optional 속성이라
+# mock_provider와 override_resource가 상태에 값을 채우지 못한다(apply 후에도 null).
+# 따라서 이 stateful 테스트는 engine_version과 source_region의 ignore_changes를 검증한다.
+run "reader_apply_initial_state" {
+  command = apply
+
+  variables {
+    role                       = "reader"
+    global_cluster_id          = "app-global"
+    source_region              = "ap-northeast-2"
+    kms_key_id                 = "arn:aws:kms:eu-west-1:000000000000:key/00000000-0000-0000-0000-000000000000"
+    master_username            = null
+    master_password_wo         = null
+    master_password_wo_version = null
+  }
+
+  assert {
+    condition = alltrue([
+      aws_rds_cluster.this.engine_version == "16.4",
+      aws_rds_cluster.this.source_region == "ap-northeast-2",
+    ])
+    error_message = "초기 reader 클러스터 상태가 기대와 다릅니다."
+  }
+}
+
+run "reader_ignores_engine_version_and_source_region_drift" {
+  command = plan
+
+  variables {
+    role                       = "reader"
+    global_cluster_id          = "app-global"
+    source_region              = "eu-west-1"
+    engine_version             = "16.5"
+    kms_key_id                 = "arn:aws:kms:eu-west-1:000000000000:key/00000000-0000-0000-0000-000000000000"
+    master_username            = null
+    master_password_wo         = null
+    master_password_wo_version = null
+  }
+
+  assert {
+    condition     = aws_rds_cluster.this.engine_version == "16.4"
+    error_message = "engine_version 변경이 ignore_changes로 무시되지 않았습니다."
+  }
+
+  assert {
+    condition     = aws_rds_cluster.this.source_region == "ap-northeast-2"
+    error_message = "source_region 변경이 ignore_changes로 무시되지 않았습니다."
+  }
+}
