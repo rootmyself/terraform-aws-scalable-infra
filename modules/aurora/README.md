@@ -28,10 +28,10 @@
 이 모듈은 전역·리전 클러스터의 삭제 보호를 기본으로 켠다(`deletion_protection = true`). 장애 조치 뒤에는 `writer`·`reader` 입력 라벨이 실제 클러스터 역할과 일치하지 않을 수 있으므로 라벨 순서가 아니라 AWS 전역 클러스터의 현재 구성원을 기준으로 해체한다. 별도 state로 나뉜 루트들은 이 순서를 강제할 수 없다.
 
 1. AWS에서 전역 클러스터의 현재 구성원을 조회해 어느 클러스터가 현재 기본(primary)이고 어느 클러스터가 보조(secondary)인지 확인한다.
-2. 모든 루트에서 `deletion_protection = false`로 바꾸고 적용한 뒤, AWS에서 각 클러스터의 삭제 보호가 실제로 꺼졌는지 확인한다.
-3. 최종 스냅샷 이름이 기존 스냅샷과 겹치지 않도록 사용하지 않은 `final_snapshot_identifier`를 정한다. `skip_final_snapshot = false`라서 클러스터 삭제 시 최종 스냅샷이 남는다.
-4. 현재 보조 클러스터를 모두 제거한 뒤 현재 기본 클러스터를 제거한다. 인스턴스 제거로 클러스터가 내려가기 전에 이 순서를 지키고, 인스턴스를 제거하기 전에 대상을 확인한다.
-5. 전역 클러스터를 가진 루트는 구성원 클러스터가 모두 제거된 뒤 마지막으로 `aws_rds_global_cluster`를 제거한다.
+2. 모든 루트에서 같은 준비 apply로 `deletion_protection = false`와 아직 쓰지 않은 새 `final_snapshot_identifier`를 함께 설정한다. provider는 삭제 시 state에서 `final_snapshot_identifier`를 읽으므로 destroy 단계에서 새 값을 넘기는 것으로는 부족하다. 준비 apply 뒤 AWS에서 각 클러스터의 삭제 보호가 실제로 꺼졌는지와 새 `final_snapshot_identifier`가 state에 반영됐는지 함께 확인한다. `skip_final_snapshot = false`라서 클러스터 삭제 시 최종 스냅샷이 남는다.
+3. 현재 보조 클러스터를 모두 제거한다. 전역 클러스터를 소유하지 않은 루트는 그 루트에서 모듈을 제거해 적용한다. 전역 클러스터를 소유한 루트의 리전 클러스터는 장애 조치 뒤 보조가 되어 있을 수 있지만, 이 모듈에는 리전 클러스터만 제거하고 `aws_rds_global_cluster`는 남기는 입력이 없다. 이 단계는 그 루트에서 리전 클러스터 리소스만 대상으로 한 targeted destroy로 실행한다(예: `terraform destroy -target='module.<모듈명>.aws_rds_cluster.this'`). 이 대상 destroy는 클러스터에 종속된 인스턴스도 함께 제거하고, 클러스터가 의존하는 `aws_rds_global_cluster`와 서브넷 그룹은 state에 남긴다. provider가 삭제 전에 전역 클러스터에서 클러스터를 자동 분리하므로 이 순서로 보조를 제거할 수 있다. 실행 전 destroy plan에서 대상이 리전 클러스터와 인스턴스뿐인지 확인한다. 설정에 리전 클러스터가 남아 있으므로 이 루트에 일반 apply를 다시 실행하면 리전 클러스터가 다시 만들어지며, 최종 단계까지 일반 apply를 하지 않는다. AWS에서 직접 `remove-from-global-cluster`만 호출하면 provider refresh가 state의 `global_cluster_identifier`를 비우고 다음 plan이 기존 클러스터를 다시 연결하려다 `existing RDS Clusters cannot be added to an existing RDS Global Cluster` 오류로 실패하므로 수동 분리만으로는 이 단계를 대신할 수 없다.
+4. 현재 기본 클러스터를 제거한다. 전역 클러스터 소유 루트의 리전 클러스터라면 3과 같은 targeted destroy를 쓰고, 다른 루트라면 그 루트에서 모듈을 제거해 적용한다. 보조 클러스터를 모두 제거하기 전에 기본 클러스터의 인스턴스를 줄이거나 제거하지 말고, 인스턴스를 제거하기 전에 대상을 확인한다.
+5. 모든 구성원 클러스터가 제거된 뒤 전역 클러스터를 가진 루트에서 일반 `terraform destroy`로 남은 `aws_rds_global_cluster`와 서브넷 그룹을 마지막에 제거한다. 이때도 destroy plan에서 대상이 전역 클러스터와 부속 리소스뿐인지 확인한다.
 
 ## 비밀번호와 키 책임
 
