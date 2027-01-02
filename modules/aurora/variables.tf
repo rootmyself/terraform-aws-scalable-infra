@@ -80,6 +80,33 @@ variable "global_cluster_id" {
   }
 }
 
+variable "source_region" {
+  description = "암호화된 복제 클러스터의 원본 리전. provider 문서의 source_region 인자에 연결하며, reader 역할에서는 필수이고 writer 역할에서는 null이어야 한다"
+  type        = string
+  default     = null
+  validation {
+    condition     = (var.role == "reader" && var.source_region != null && length(trimspace(var.source_region)) > 0) || (var.role == "writer" && var.source_region == null)
+    error_message = "source_region은 reader 역할에서는 비어 있지 않은 값이어야 하고, writer 역할에서는 null이어야 합니다."
+  }
+}
+
+variable "deletion_protection" {
+  description = "전역·리전 클러스터의 삭제 보호 여부. 기본값 true이며 파괴 단계에서만 false로 바꿔 적용한다. null을 허용하지 않아 실수로 보호가 꺼지지 않게 한다"
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
+variable "final_snapshot_identifier" {
+  description = "클러스터 삭제 시 남길 최종 스냅샷 식별자. null이면 \"<name>-<role>-final\"을 쓴다. DB 클러스터 스냅샷 식별자 규칙(1~63자의 영문 소문자·숫자·하이픈, 첫 글자는 영문 소문자, 끝 글자는 영문 소문자·숫자, 연속 하이픈 불가)을 따른다"
+  type        = string
+  default     = null
+  validation {
+    condition     = var.final_snapshot_identifier == null || (length(var.final_snapshot_identifier) >= 1 && length(var.final_snapshot_identifier) <= 63 && can(regex("^[a-z]([a-z0-9-]*[a-z0-9])?$", var.final_snapshot_identifier)) && !strcontains(var.final_snapshot_identifier, "--"))
+    error_message = "final_snapshot_identifier는 null이거나 1~63자의 소문자·숫자·하이픈이어야 하며 첫 글자는 영문 소문자, 끝 글자는 영문 소문자 또는 숫자, 연속 하이픈은 허용되지 않습니다."
+  }
+}
+
 variable "master_username" {
   description = "Aurora 마스터 사용자 이름. writer 역할에서는 필수이고 reader 역할에서는 null이어야 한다"
   type        = string
